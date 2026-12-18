@@ -1,0 +1,17 @@
+.vscode/
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+Thumbs.db
+.DS_Store
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Ficheiros pessoais/duplicados que o site não utiliza
+/img/ABEL DENGUE - FOTO PASSE.png
+/img/CV- ABEL DENGUE.pdf
+/img/Captura de tela 2026-12-18 124339.png
