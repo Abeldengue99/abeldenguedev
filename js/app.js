@@ -9,6 +9,8 @@
   const sectionAssemblyTimes = new WeakMap();
   let introTimer = 0;
   let heroSequenceTimer = 0;
+  let cinemaTimer = 0;
+  let activeCinemaSection = null;
   let buildProgressFrame = 0;
   let animationSpeed = 1;
   let activeAssemblySection = null;
@@ -76,7 +78,7 @@
   }
 
   function renderSkills() {
-    $("#skill-list").innerHTML = profile.skills.map(skill => `<span class="skill-chip">${escapeHtml(localized(skill))}</span>`).join("");
+    $("#skill-list").innerHTML = profile.skills.map((skill, index) => `<span class="skill-chip" style="--skill-delay:${Math.min(index * 45, 420)}ms">${escapeHtml(localized(skill))}</span>`).join("");
   }
 
   function projectCategories() {
@@ -324,6 +326,7 @@
   function finishIntro() {
     window.clearTimeout(introTimer);
     window.cancelAnimationFrame(buildProgressFrame);
+    const completedSection = activeAssemblySection;
     const homeWasBuilt = activeAssemblySection?.id === "topo";
     const intro = $("#build-intro");
     intro.classList.remove("is-running");
@@ -333,6 +336,20 @@
     document.body.classList.add("intro-finished");
     if (activeAssemblySection) activeAssemblySection.classList.remove("is-being-built");
     activeAssemblySection = null;
+    window.clearTimeout(cinemaTimer);
+    if (activeCinemaSection) activeCinemaSection.classList.remove("cinema-reveal");
+    activeCinemaSection = null;
+    if (completedSection && completedSection.id !== "topo") {
+      completedSection.classList.remove("cinema-reveal");
+      void completedSection.offsetWidth;
+      completedSection.classList.add("cinema-reveal");
+      activeCinemaSection = completedSection;
+      cinemaTimer = window.setTimeout(() => {
+        completedSection.classList.remove("cinema-reveal");
+        activeCinemaSection = null;
+        cinemaTimer = 0;
+      }, 2200);
+    }
     if (homeWasBuilt && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       document.body.classList.remove("hero-sequence");
       void document.body.offsetWidth;
@@ -349,7 +366,11 @@
   function startIntro(section = null) {
     window.clearTimeout(introTimer);
     window.clearTimeout(heroSequenceTimer);
+    window.clearTimeout(cinemaTimer);
     heroSequenceTimer = 0;
+    cinemaTimer = 0;
+    if (activeCinemaSection) activeCinemaSection.classList.remove("cinema-reveal");
+    activeCinemaSection = null;
     window.cancelAnimationFrame(buildProgressFrame);
     if (activeAssemblySection) activeAssemblySection.classList.remove("is-being-built");
     activeAssemblySection = section;
