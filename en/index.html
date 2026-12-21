@@ -20,6 +20,7 @@
     <div class="scroll-progress" id="scroll-progress" aria-hidden="true"><span></span></div>
     <a class="skip-link" href="#conteudo">Skip to content</a>
     <div class="cursor-build" id="build-intro" aria-hidden="true">
+      <div class="build-scan-beam" aria-hidden="true"></div>
       <div class="build-wireframes" id="build-wireframes" aria-hidden="true"></div>
       <div class="build-label"><span class="build-mark">✳</span><span id="build-message"></span></div>
       <div class="builder-cursor cursor-a"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M2 2v23l6-6 4 9 4-2-4-8h8L2 2z" /></svg><span>ABEL</span></div>
@@ -42,20 +43,20 @@
     </div>
 
     <header class="site-header">
-      <a class="brand" href="#topo" aria-label="Voltar ao início">
+      <a class="brand" href="#topo" aria-label="Back to top">
         <span class="brand-symbol"><b>A</b><i>D</i></span>
         <span class="brand-name">DEV ABEL DENGUE</span>
       </a>
-      <nav class="main-nav" aria-label="Navegação principal">
-        <a href="#projetos" data-i18n="navProjects">Projetos</a>
-        <a href="#sobre" data-i18n="navAbout">Sobre</a>
-        <a href="#trajetoria" data-i18n="navJourney">Trajetória</a>
-        <a href="#contato" data-i18n="navContact">Contato</a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="#projetos" data-i18n="navProjects">Projects</a>
+        <a href="#sobre" data-i18n="navAbout">About</a>
+        <a href="#trajetoria" data-i18n="navJourney">Journey</a>
+        <a href="#contato" data-i18n="navContact">Contact</a>
       </nav>
       <div class="header-actions">
         <button class="language-switch" type="button" aria-label="Switch to Portuguese">PT</button>
-        <a class="header-cta" href="#contato"><span data-i18n="talkToMe">Vamos conversar</span><b>↗</b></a>
-        <button class="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false"><span></span><span></span></button>
+        <a class="header-cta" href="#contato"><span data-i18n="talkToMe">Let's talk</span><b>↗</b></a>
+        <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
       </div>
     </header>
 
@@ -65,40 +66,40 @@
         <div class="hero-watermark" data-profile="name" aria-hidden="true">Abel Dengue</div>
         <div class="hero-portrait"><img src="../img/abel-dengue.jpg" alt="Portrait of Abel Dengue" /></div>
         <div class="hero-copy">
-          <p class="hero-script" data-i18n="heroLead">Olá, eu sou</p>
+          <p class="hero-script" data-i18n="heroLead">Hello, I'm</p>
           <h1><span data-profile="name">Abel Dengue</span><b>.</b></h1>
           <p class="hero-role" data-profile="title">Full Stack Developer</p>
-          <p class="hero-description" data-profile="intro">Profissional de TI com formação em Engenharia Informática e experiência em desenvolvimento Full Stack, bases de dados e análise de dados.</p>
-          <a class="button button-primary" href="#projetos"><span data-i18n="seeWork">Ver projetos</span><b>↓</b></a>
+          <p class="hero-description" data-profile="intro">Computer Engineer and Full Stack Developer. I build web applications and complete systems, from front end to back end, with a focus on quality, performance, and user experience.</p>
+          <a class="button button-primary" href="#projetos"><span data-i18n="seeWork">View projects</span><b>↓</b></a>
         </div>
-        <div class="hero-bottom-label"><span data-i18n="engineering">COMPUTER ENGINEERING</span><span>↓</span><span data-i18n="portfolioLabel">PORTFÓLIO 2026</span></div>
+        <div class="hero-bottom-label"><span data-i18n="engineering">COMPUTER ENGINEERING</span><span>↓</span><span data-i18n="portfolioLabel">PORTFOLIO 2026</span></div>
       </section>
 
       <section class="work-section section-wrap" id="projetos">
         <div class="work-title-row">
-          <div><p class="eyebrow"><span data-i18n="featuredLabel">01 / EM DESTAQUE</span></p><h2 data-i18n="workTitle">PROJETOS<span class="heading-dot">.</span></h2></div>
-          <a class="github-feature" id="github-cta" href="https://github.com/Abeldengue99" target="_blank" rel="noreferrer"><span data-i18n="myGithub">MEU GITHUB</span><b>↗</b></a>
+          <div><p class="eyebrow"><span data-i18n="featuredLabel">01 / SELECTED WORK</span></p><h2 data-i18n="workTitle">PROJECTS<span class="heading-dot">.</span></h2></div>
+          <a class="github-feature" id="github-cta" href="https://github.com/Abeldengue99" target="_blank" rel="noopener noreferrer"><span data-i18n="myGithub">MY GITHUB</span><b>↗</b></a>
         </div>
-        <div class="work-toolbar"><div class="filter-list" role="group" aria-label="Filtrar projetos" id="project-filters"></div><label class="search-box"><span aria-hidden="true">⌕</span><input id="project-search" type="search" placeholder="Buscar por nome ou tecnologia" data-i18n-placeholder="search" /><kbd>↵</kbd></label></div>
+        <div class="work-toolbar"><div class="filter-list" role="group" aria-label="Filter projects" id="project-filters"></div><label class="search-box"><span aria-hidden="true">⌕</span><input id="project-search" type="search" aria-label="Search projects by name or technology" placeholder="Search by name or technology" data-i18n-placeholder="search" /><kbd>↵</kbd></label></div>
         <div class="project-grid" id="project-grid" aria-live="polite"></div>
-        <p class="no-projects" id="no-projects" hidden data-i18n="noProjects">Os projetos aparecerão aqui quando forem adicionados.</p>
+        <p class="no-projects" id="no-projects" hidden data-i18n="noProjects">Projects will appear here once they are added.</p>
       </section>
 
       <section class="about-section section-wrap" id="sobre">
-        <div class="about-aside"><p class="eyebrow"><span data-i18n="aboutEyebrow">02 / SOBRE MIM</span></p><div class="about-index">AD<span>·</span>01</div></div>
-        <div class="about-main"><h2 data-i18n="aboutTitle">Tecnologia com propósito.<br /><em>Impacto de verdade.</em></h2><div class="about-columns"><div class="about-copy-wrap"><p class="about-copy" data-profile="about"></p><button class="about-toggle" id="about-toggle" type="button" aria-expanded="false" aria-controls="about-more"><span data-about-toggle-label>Read more</span><b aria-hidden="true">↘</b></button></div><div><p class="mini-label" data-i18n="skillsLabel">ÁREAS DE COMPETÊNCIA</p><div class="skill-list" id="skill-list"></div></div></div></div>
+        <div class="about-aside"><p class="eyebrow"><span data-i18n="aboutEyebrow">02 / ABOUT ME</span></p><div class="about-index">AD<span>·</span>01</div></div>
+        <div class="about-main"><h2 data-i18n="aboutTitle">Technology with purpose.<br /><em>Real impact.</em></h2><div class="about-columns"><div class="about-copy-wrap"><p class="about-copy" data-profile="about">I am a Computer Engineer and Full Stack Developer. I build end-to-end web applications and systems, from solution planning to front end, back end, and databases. I aim to write clear code and create secure, efficient, and easy-to-use products.</p><button class="about-toggle" id="about-toggle" type="button" aria-expanded="false" aria-controls="about-more"><span data-about-toggle-label>Read more</span><b aria-hidden="true">↘</b></button></div><div><p class="mini-label" data-i18n="skillsLabel">DEVELOPMENT SKILLS</p><div class="skill-list" id="skill-list"></div></div></div></div>
       </section>
 
       <section class="journey-section section-wrap" id="trajetoria">
-        <div class="section-heading journey-heading"><div><p class="eyebrow"><span data-i18n="journeyEyebrow">03 / HOW I GOT HERE</span></p><h2 data-i18n="journeyTitle">JOURNEY<span class="heading-dot">.</span></h2></div><span class="section-index" data-i18n="journeySide">FORMAÇÃO · EXPERIÊNCIA</span></div>
+        <div class="section-heading journey-heading"><div><p class="eyebrow"><span data-i18n="journeyEyebrow">03 / MY JOURNEY</span></p><h2 data-i18n="journeyTitle">JOURNEY<span class="heading-dot">.</span></h2></div><span class="section-index" data-i18n="journeySide">EDUCATION · EXPERIENCE</span></div>
         <div class="journey-group"><h3 class="journey-group-title" data-i18n="professionalExperience">PROFESSIONAL EXPERIENCE</h3><div class="timeline" id="experience-list"></div></div>
         <div class="journey-group"><h3 class="journey-group-title" data-i18n="academicEducation">ACADEMIC EDUCATION</h3><div class="timeline" id="education-list"></div></div>
         <div class="journey-group"><h3 class="journey-group-title" data-i18n="professionalCourses">PROFESSIONAL COURSES</h3><div class="timeline" id="course-list"></div></div>
       </section>
 
       <section class="contact-section section-wrap" id="contato">
-        <div class="contact-top"><p class="eyebrow"><span data-i18n="contactEyebrow">04 / FALE COMIGO</span></p><span class="section-index" data-i18n="contactSignature">ABEL DENGUE · TI</span></div>
-        <div class="contact-content"><h2 data-i18n="contactTitle">Vamos criar<br /><em>algo que importa.</em></h2><div class="contact-side"><p data-i18n="contactCopy">Aberto a conversas, colaboração e novos desafios em tecnologia.</p><a class="button button-lime" id="email-cta" href="https://wa.me/244931289088" target="_blank" rel="noopener noreferrer"><span data-i18n="sendMessage">Enviar mensagem</span><span class="arrow">↗</span></a></div></div>
+        <div class="contact-top"><p class="eyebrow"><span data-i18n="contactEyebrow">04 / GET IN TOUCH</span></p><span class="section-index" data-i18n="contactSignature">ABEL DENGUE · IT</span></div>
+        <div class="contact-content"><h2 data-i18n="contactTitle">Let's build<br /><em>something that matters.</em></h2><div class="contact-side"><p data-i18n="contactCopy">Open to conversations, collaboration, and new challenges in technology.</p><a class="button button-lime" id="email-cta" href="https://wa.me/244931289088" target="_blank" rel="noopener noreferrer"><span data-i18n="sendMessage">Send a message</span><span class="arrow">↗</span></a></div></div>
         <div class="contact-bottom"><span class="location-info"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span data-profile="location">Huambo, Angola</span></span><a class="email-link" id="email-link" href="mailto:tabelaabel99@gmail.com">tabelaabel99@gmail.com</a><div class="social-links" id="social-links"></div></div>
       </section>
     </main>

@@ -5,7 +5,9 @@
   let activeFilter = "all";
   let aboutExpanded = false;
   let revealObserver = null;
-  let sectionAssemblyObserver = null;
+  let sectionAssemblyTracking = false;
+  let sectionAssemblyScrollTimer = 0;
+  let lastViewportAssemblySection = null;
   const sectionAssemblyTimes = new WeakMap();
   let introTimer = 0;
   let heroSequenceTimer = 0;
@@ -16,6 +18,16 @@
   let activeAssemblySection = null;
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const projectLightbox = document.createElement("dialog");
+  projectLightbox.className = "project-lightbox";
+  projectLightbox.setAttribute("aria-labelledby", "project-lightbox-caption");
+  projectLightbox.innerHTML = `<div class="project-lightbox-panel"><div class="project-lightbox-controls"><button class="project-lightbox-zoom" type="button" aria-label="Zoom in" aria-pressed="false">+</button><button class="project-lightbox-close" type="button" aria-label="Close enlarged image">×</button></div><figure><img class="project-lightbox-image" alt="" /><figcaption id="project-lightbox-caption"></figcaption></figure></div>`;
+  document.body.append(projectLightbox);
+  const lightboxImage = $(".project-lightbox-image", projectLightbox);
+  const lightboxCaption = $("#project-lightbox-caption", projectLightbox);
+  const lightboxZoom = $(".project-lightbox-zoom", projectLightbox);
+  const lightboxClose = $(".project-lightbox-close", projectLightbox);
+  let lastProjectTrigger = null;
 
   function escapeHtml(value = "") {
     return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -103,13 +115,81 @@
       const description = localized(project.description);
       const category = localized(project.category) || copy[language].category;
       const tags = (project.tags || []).map(tag => `<span class="project-tag">${escapeHtml(localized(tag))}</span>`).join("");
-      const links = [project.url && `<a href="${escapeHtml(safeUrl(project.url))}" target="_blank" rel="noreferrer">${escapeHtml(copy[language].viewProject)} ↗</a>`, project.github && `<a href="${escapeHtml(safeUrl(project.github))}" target="_blank" rel="noreferrer">${escapeHtml(copy[language].sourceCode)} ↗</a>`, project.video && `<a href="${escapeHtml(safeUrl(project.video))}" target="_blank" rel="noreferrer">${escapeHtml(copy[language].watchDemo)} ↗</a>`].filter(Boolean).join("");
-      const cover = project.image ? `<img class="project-cover" src="${escapeHtml(assetUrl(project.image))}" alt="${escapeHtml(title)}" loading="lazy" />` : "";
-      return `<article class="project-card"><div class="project-visual" style="--card-bg:${escapeHtml(project.color || "#171423")};--card-accent:${escapeHtml(project.accent || palette[index % palette.length])}">${cover}<span class="project-art-index">${String(index + 1).padStart(2, "0")} / ${String(projects.length).padStart(2, "0")}</span><span class="project-art-stamp">${escapeHtml(project.stamp || "✳")}</span></div><div class="project-meta"><span class="project-category">${escapeHtml(category)}</span><span class="project-year">${escapeHtml(project.year || "")}</span></div><h3>${escapeHtml(title)}</h3><p class="project-description">${escapeHtml(description)}</p>${tags ? `<div class="project-tags">${tags}</div>` : ""}${links ? `<div class="project-links">${links}</div>` : ""}</article>`;
+      const links = [project.url && `<a href="${escapeHtml(safeUrl(project.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(copy[language].viewProject)} ↗</a>`, project.github && `<a href="${escapeHtml(safeUrl(project.github))}" target="_blank" rel="noopener noreferrer">${escapeHtml(copy[language].sourceCode)} ↗</a>`, project.video && `<a href="${escapeHtml(safeUrl(project.video))}" target="_blank" rel="noopener noreferrer">${escapeHtml(copy[language].watchDemo)} ↗</a>`].filter(Boolean).join("");
+      const imageSrc = project.image ? assetUrl(project.image) : "";
+      const imageSet = project.imageSmall ? `${assetUrl(project.imageSmall)} 768w, ${imageSrc} ${Number(project.imageWidth) || 1440}w` : "";
+      const imageSrcset = imageSet ? `srcset="${escapeHtml(imageSet)}" sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 850px) calc(50vw - 33px), (max-width: 1250px) calc(33.333vw - 43px), (max-width: 1920px) calc(33.333vw - 59px), 580px"` : "";
+      const imageAlt = `${copy[language].projectPreview}: ${title}`;
+      const cover = imageSrc ? `<button class="project-zoom-trigger" type="button" data-zoom-src="${escapeHtml(imageSrc)}" data-zoom-srcset="${escapeHtml(imageSet)}" data-zoom-alt="${escapeHtml(imageAlt)}" data-zoom-title="${escapeHtml(title)}" aria-label="${escapeHtml(copy[language].openProjectImage)}: ${escapeHtml(title)}"><img class="project-cover" src="${escapeHtml(imageSrc)}" ${imageSrcset} alt="" loading="lazy" decoding="async" /><span class="project-zoom-hint" aria-hidden="true">⌕</span></button>` : "";
+      const projectAccess = links ? `<div class="project-links">${links}</div>` : "";
+      return `<article class="project-card"><div class="project-visual" style="--card-bg:${escapeHtml(project.color || "#171423")};--card-accent:${escapeHtml(project.accent || palette[index % palette.length])}">${cover}<span class="project-art-index">${String(index + 1).padStart(2, "0")} / ${String(projects.length).padStart(2, "0")}</span></div><div class="project-meta"><span class="project-category">${escapeHtml(category)}</span><span class="project-year">${escapeHtml(project.year || "")}</span></div><h3>${escapeHtml(title)}</h3><p class="project-description">${escapeHtml(description)}</p>${tags ? `<div class="project-tags">${tags}</div>` : ""}${projectAccess}</article>`;
     }).join("");
     $("#no-projects").hidden = projects.length > 0;
     observeRevealNodes($$(".project-card", $("#project-grid")));
   }
+
+  function setProjectLightboxZoom(zoomed) {
+    projectLightbox.classList.toggle("is-zoomed", zoomed);
+    lightboxZoom.setAttribute("aria-pressed", String(zoomed));
+    lightboxZoom.setAttribute("aria-label", zoomed ? copy[language].zoomOutProjectImage : copy[language].zoomInProjectImage);
+    lightboxZoom.textContent = zoomed ? "−" : "+";
+    if (!zoomed) projectLightbox.scrollTo({ top: 0, left: 0 });
+  }
+
+  function resetProjectLightbox() {
+    setProjectLightboxZoom(false);
+    lightboxImage.removeAttribute("src");
+    lightboxImage.removeAttribute("srcset");
+    lightboxImage.removeAttribute("sizes");
+    lightboxImage.alt = "";
+    lightboxCaption.textContent = "";
+  }
+
+  function openProjectLightbox(trigger) {
+    lastProjectTrigger = trigger;
+    resetProjectLightbox();
+    lightboxImage.src = trigger.dataset.zoomSrc;
+    lightboxImage.alt = trigger.dataset.zoomAlt;
+    lightboxCaption.textContent = trigger.dataset.zoomTitle;
+    lightboxImage.sizes = "min(92vw, 1600px)";
+    if (trigger.dataset.zoomSrcset) lightboxImage.srcset = trigger.dataset.zoomSrcset;
+    $(".project-lightbox-close", projectLightbox).setAttribute("aria-label", copy[language].closeProjectImage);
+    setProjectLightboxZoom(false);
+    if (typeof projectLightbox.showModal === "function") {
+      projectLightbox.showModal();
+    } else {
+      projectLightbox.setAttribute("open", "");
+      document.body.classList.add("project-lightbox-open");
+      lightboxClose.focus();
+    }
+  }
+
+  function closeProjectLightbox() {
+    if (typeof projectLightbox.close === "function" && projectLightbox.open) {
+      projectLightbox.close();
+      return;
+    }
+    if (projectLightbox.hasAttribute("open")) {
+      projectLightbox.removeAttribute("open");
+      document.body.classList.remove("project-lightbox-open");
+      projectLightbox.dispatchEvent(new Event("close"));
+    }
+  }
+
+  projectLightbox.addEventListener("close", () => {
+    document.body.classList.remove("project-lightbox-open");
+    resetProjectLightbox();
+    if (lastProjectTrigger?.isConnected) lastProjectTrigger.focus();
+    lastProjectTrigger = null;
+  });
+  projectLightbox.addEventListener("click", event => {
+    if (event.target === projectLightbox) closeProjectLightbox();
+  });
+  projectLightbox.addEventListener("keydown", event => {
+    if (event.key === "Escape" && typeof projectLightbox.showModal !== "function") closeProjectLightbox();
+  });
+  lightboxClose.addEventListener("click", closeProjectLightbox);
+  lightboxZoom.addEventListener("click", () => setProjectLightboxZoom(!projectLightbox.classList.contains("is-zoomed")));
 
   function renderTimeline(items) {
     return items.map((item, index) => {
@@ -181,7 +261,7 @@
     startIntro(section);
   }
 
-  function drawWireframes(section) {
+  function drawWireframes(section, duration) {
     const layer = $("#build-wireframes");
     layer.replaceChildren();
     if (!section) return;
@@ -192,28 +272,32 @@
       trajetoria: [["journey", ".journey-heading"], ["experienceLabel", ".journey-group:nth-child(1)"], ["educationLabel", ".journey-group:nth-child(2)"], ["coursesLabel", ".journey-group:nth-child(3)"]],
       contato: [["contact", ".contact-top"], ["message", ".contact-content h2"], ["email", ".contact-side"], ["socials", ".contact-bottom"]]
     };
-    (specs[section.id] || []).forEach(([labelKey, selector], index) => {
+    const visibleTargets = (specs[section.id] || []).map(([labelKey, selector]) => {
       const element = section.id === "topo" && selector === ".site-header" ? $(selector) : section.querySelector(selector);
-      if (!element) return;
+      if (!element) return null;
       const rect = element.getBoundingClientRect();
       const left = Math.max(0, rect.left);
       const top = Math.max(0, rect.top);
       const right = Math.min(window.innerWidth, rect.right);
       const bottom = Math.min(window.innerHeight, rect.bottom);
-      if (right - left < 28 || bottom - top < 20) return;
+      if (right - left < 28 || bottom - top < 20) return null;
+      return { labelKey, left, top, width: right - left, height: bottom - top };
+    }).filter(Boolean);
+    visibleTargets.forEach(({ labelKey, left, top, width, height }, index) => {
       const box = document.createElement("div");
       box.className = "build-wire-box";
       box.style.left = `${left}px`;
       box.style.top = `${top}px`;
-      box.style.width = `${right - left}px`;
-      box.style.height = `${bottom - top}px`;
-      box.style.setProperty("--wire-delay", `${index * 85}ms`);
+      box.style.width = `${width}px`;
+      box.style.height = `${height}px`;
+      box.style.setProperty("--wire-delay", `${Math.round(duration * 0.06 * index / Math.max(1, visibleTargets.length - 1))}ms`);
+      box.style.setProperty("--wire-duration", `${Math.round(duration * 0.82)}ms`);
       const tag = document.createElement("span");
       tag.className = "wire-label";
       tag.textContent = copy[language][labelKey] || labelKey;
       const size = document.createElement("span");
       size.className = "wire-size";
-      size.textContent = `${Math.round(right - left)} x ${Math.round(bottom - top)}`;
+      size.textContent = `${Math.round(width)} x ${Math.round(height)}`;
       box.append(tag, size);
       layer.appendChild(box);
     });
@@ -235,21 +319,47 @@
   }
 
   function getVisibleSection() {
-    const candidates = [$("#projetos"), $("#sobre"), $("#trajetoria"), $("#contato")].filter(Boolean);
-    return candidates.find(section => {
+    const candidates = [$("#topo"), $("#projetos"), $("#sobre"), $("#trajetoria"), $("#contato")].filter(Boolean);
+    const header = $(".site-header");
+    const headerHeight = header ? header.getBoundingClientRect().height : 0;
+    const focusY = headerHeight + (window.innerHeight - headerHeight) * 0.48;
+    const focused = candidates.find(section => {
       const rect = section.getBoundingClientRect();
-      return rect.top < window.innerHeight * 0.62 && rect.bottom > window.innerHeight * 0.3;
-    }) || $("#topo");
+      return rect.top <= focusY && rect.bottom > focusY;
+    });
+    if (focused) return focused;
+    if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 3) return $("#contato") || candidates[candidates.length - 1];
+    const visible = candidates.map(section => {
+      const rect = section.getBoundingClientRect();
+      const intersects = rect.bottom > headerHeight && rect.top < window.innerHeight;
+      const midpoint = (rect.top + rect.bottom) / 2;
+      return { section, distance: Math.abs(midpoint - focusY), intersects };
+    }).filter(item => item.intersects).sort((a, b) => a.distance - b.distance);
+    return visible[0]?.section || $("#topo");
   }
 
-  function setupSectionAssemblyObserver() {
-    if (sectionAssemblyObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
-    sectionAssemblyObserver = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) triggerSectionAssembly(entry.target);
-      });
-    }, { threshold: 0.01 });
-    $$("#projetos,#sobre,#trajetoria,#contato").forEach(section => sectionAssemblyObserver.observe(section));
+  function settleViewportSection() {
+    window.clearTimeout(sectionAssemblyScrollTimer);
+    sectionAssemblyScrollTimer = 0;
+    const section = getVisibleSection();
+    if (!section || section === lastViewportAssemblySection) return;
+    lastViewportAssemblySection = section;
+    triggerSectionAssembly(section);
+  }
+
+  function queueViewportSectionCheck() {
+    window.clearTimeout(sectionAssemblyScrollTimer);
+    sectionAssemblyScrollTimer = window.setTimeout(settleViewportSection, 220);
+  }
+
+  function setupSectionAssemblyTracking() {
+    if (sectionAssemblyTracking || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    sectionAssemblyTracking = true;
+    if (!lastViewportAssemblySection) lastViewportAssemblySection = activeAssemblySection || getVisibleSection();
+    window.addEventListener("scroll", queueViewportSectionCheck, { passive: true });
+    window.addEventListener("scrollend", settleViewportSection, { passive: true });
+    window.addEventListener("resize", queueViewportSectionCheck, { passive: true });
+    queueViewportSectionCheck();
   }
 
   function setupScrollProgress() {
@@ -326,6 +436,7 @@
   function finishIntro() {
     window.clearTimeout(introTimer);
     window.cancelAnimationFrame(buildProgressFrame);
+    $(".build-robot").classList.remove("is-working");
     const completedSection = activeAssemblySection;
     const homeWasBuilt = activeAssemblySection?.id === "topo";
     const intro = $("#build-intro");
@@ -348,7 +459,7 @@
         completedSection.classList.remove("cinema-reveal");
         activeCinemaSection = null;
         cinemaTimer = 0;
-      }, 2200);
+      }, 1600);
     }
     if (homeWasBuilt && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       document.body.classList.remove("hero-sequence");
@@ -360,7 +471,8 @@
       }, 3700);
     }
     $("#replay-intro").hidden = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setupSectionAssemblyObserver();
+    lastViewportAssemblySection = completedSection || getVisibleSection();
+    setupSectionAssemblyTracking();
   }
 
   function startIntro(section = null) {
@@ -373,7 +485,8 @@
     activeCinemaSection = null;
     window.cancelAnimationFrame(buildProgressFrame);
     if (activeAssemblySection) activeAssemblySection.classList.remove("is-being-built");
-    activeAssemblySection = section;
+    activeAssemblySection = section || getVisibleSection();
+    lastViewportAssemblySection = activeAssemblySection;
     document.body.classList.remove("hero-sequence");
     if (activeAssemblySection) activeAssemblySection.classList.add("is-being-built");
     const buildLabels = {
@@ -384,7 +497,9 @@
       contato: "buildContact"
     };
     $("#build-message").textContent = copy[language][buildLabels[activeAssemblySection?.id] || "buildHome"];
-    drawWireframes(activeAssemblySection || getVisibleSection());
+    const baseDuration = window.matchMedia("(max-width:640px)").matches ? 1850 : 3100;
+    const duration = baseDuration / animationSpeed;
+    drawWireframes(activeAssemblySection, duration);
     $("#layer-count").textContent = "1";
     $("#agent-count").textContent = `18 ${copy[language].agentLabel}`;
     $("#hud-progress-fill").style.width = "0%";
@@ -398,18 +513,22 @@
     intro.classList.remove("is-gone", "is-running");
     intro.setAttribute("aria-hidden", "false");
     void intro.offsetWidth;
-    const baseDuration = window.matchMedia("(max-width:640px)").matches ? 2700 : 4300;
-    const duration = baseDuration / animationSpeed;
     intro.style.setProperty("--build-duration", `${duration}ms`);
     intro.classList.add("is-running");
+    $(".build-robot").classList.add("is-working");
     animateBuildProgress(duration - 250);
     introTimer = window.setTimeout(finishIntro, duration);
+    setupSectionAssemblyTracking();
   }
 
   $("#project-filters").addEventListener("click", event => {
     const button = event.target.closest("[data-filter]");
     if (!button) return;
     activeFilter = button.dataset.filter; renderFilters(); renderProjects();
+  });
+  $("#project-grid").addEventListener("click", event => {
+    const trigger = event.target.closest(".project-zoom-trigger");
+    if (trigger) openProjectLightbox(trigger);
   });
   $("#project-search").addEventListener("input", renderProjects);
   $("#about-toggle").addEventListener("click", event => {
@@ -448,15 +567,11 @@
   $(".menu-toggle").addEventListener("click", event => {
     const open = document.body.classList.toggle("menu-open");
     event.currentTarget.setAttribute("aria-expanded", String(open));
-    event.currentTarget.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
+    event.currentTarget.setAttribute("aria-label", open ? copy[language].closeMenu : copy[language].openMenu);
   });
   $$(".main-nav a").forEach(link => link.addEventListener("click", () => {
     document.body.classList.remove("menu-open");
     $(".menu-toggle").setAttribute("aria-expanded", "false");
-  }));
-  $$('a[href^="#"]').forEach(link => link.addEventListener("click", () => {
-    const target = document.querySelector(link.getAttribute("href"));
-    if (target && target.matches(".section-wrap")) window.setTimeout(() => triggerSectionAssembly(target), 420);
   }));
   const footerYear = $("#year");
   if (footerYear) footerYear.textContent = new Date().getFullYear();
@@ -470,6 +585,9 @@
     $("#build-intro").classList.add("is-gone");
     $("#build-intro").setAttribute("aria-hidden", "true");
   } else {
-    startIntro($("#topo"));
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.setTimeout(() => {
+      const hashTarget = window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
+      startIntro(hashTarget?.matches(".section-wrap") ? hashTarget : getVisibleSection());
+    }, 90)));
   }
 })();
